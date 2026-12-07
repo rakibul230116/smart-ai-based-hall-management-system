@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Hall ID Card — <%= s.name %></title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;background:#e2e8f0;font-family:'Segoe UI',Arial,sans-serif;display:flex;flex-direction:column;align-items:center;gap:20px;padding:24px}
+    .bar{display:flex;gap:10px}
+    .bar button,.bar a{background:#1a4a8a;color:#fff;border:0;padding:10px 20px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;text-decoration:none}
+    .bar a{background:#64748b}
+    .cards{display:flex;gap:24px;flex-wrap:wrap;justify-content:center}
+    .card{width:324px;height:204px;border-radius:12px;background:#fff;box-shadow:0 6px 24px rgba(0,0,0,.2);overflow:hidden;position:relative;border:1px solid #cbd5e1}
+    .head{background:linear-gradient(135deg,#0f2a5c,#1a4a8a);color:#fff;padding:8px 12px;display:flex;align-items:center;gap:8px}
+    .head img{width:34px;height:34px;border-radius:50%;background:#fff;object-fit:contain;padding:2px}
+    .head .t1{font-size:13px;font-weight:800;line-height:1.1}
+    .head .t2{font-size:8.5px;opacity:.85}
+    .body{display:flex;gap:10px;padding:10px 12px}
+    .photo{width:72px;height:88px;border:2px solid #1a4a8a;border-radius:6px;background:#f1f5f9;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800;color:#1a4a8a}
+    .info{font-size:10.5px;line-height:1.55;color:#0f172a;flex:1}
+    .info .name{font-size:14px;font-weight:800;color:#0f2a5c;margin-bottom:2px}
+    .info b{display:inline-block;min-width:52px;color:#475569;font-weight:600}
+    .foot{position:absolute;bottom:0;left:0;right:0;background:#f8fafc;border-top:1px solid #e2e8f0;padding:4px 12px;font-size:8.5px;color:#475569;display:flex;justify-content:space-between;align-items:flex-end}
+    .sig{text-align:center}.sig .line{border-top:1px solid #334155;margin-top:14px;padding-top:2px;font-size:8px;font-weight:700;color:#0f172a}
+    .back .b{padding:12px 14px;font-size:10px;line-height:1.7;color:#334155}
+    .back h4{margin:0 0 6px;color:#0f2a5c;font-size:12px}
+    .band{height:8px;background:#f59e0b}
+    @media print{body{background:#fff;padding:0}.bar{display:none}.card{box-shadow:none;break-inside:avoid}}
+  </style>
+</head>
+<body>
+<%
+  const initials = (s.name||'?').split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+  const fmt = d => new Date(d).toLocaleDateString('en-GB');
+%>
+<div class="bar"><button onclick="window.print()">🖨️ Print ID Card</button><a href="javascript:window.close()">✕ Close</a></div>
+<div class="cards">
+  <!-- FRONT -->
+  <div class="card">
+    <div class="head"><img src="/images/pust-logo.png" alt="" onerror="this.style.display='none'"><div><div class="t1">July-6 Hall</div><div class="t2">Pabna University of Science &amp; Technology</div></div></div>
+    <div class="band"></div>
+    <div class="body">
+      <% if (s.photo) { %><img class="photo" src="/uploads/profiles/<%= s.photo %>" alt=""><% } else { %><div class="photo"><%= initials %></div><% } %>
+      <div class="info">
+        <div class="name"><%= s.name %></div>
+        <div><b>Student ID</b> <%= s.student_id || '—' %></div>
+        <div><b>Dept.</b> <%= s.department || '—' %></div>
+        <div><b>Session</b> <%= s.session || '—' %></div>
+        <div><b>Room</b> <%= s.room_number ? s.room_number + ' (Seat ' + s.seat_number + ')' : 'Not allocated' %></div>
+        <div><b>Phone</b> <%= s.phone || '—' %></div>
+      </div>
+    </div>
+    <div class="foot"><div>Issued: <%= fmt(issued) %><br>HALL RESIDENT ID CARD</div>
+      <div class="sig"><div class="line"><%= provost.name || 'Hall Provost' %><br><%= provost.designation || 'Provost' %></div></div></div>
+  </div>
+  <!-- BACK -->
+  <div class="card back">
+    <div class="head"><div><div class="t1">July-6 Hall — PUST</div><div class="t2">Resident Identity Card</div></div></div>
+    <div class="band"></div>
+    <div class="b">
+      <h4>Terms</h4>
+      • এই card টি শুধু নির্ধারিত resident এর জন্য, হস্তান্তরযোগ্য নয়।<br>
+      • Hall এ প্রবেশ ও dining এ card সঙ্গে রাখতে হবে।<br>
+      • হারিয়ে গেলে অবিলম্বে Hall Office এ জানান।<br>
+      • পেলে অনুগ্রহ করে ফেরত দিন:<br>
+      <strong><%= settings.address || 'July-6 Hall, PUST, Pabna' %></strong><br>
+      <%= settings.phone || '' %> <%= settings.email ? ' · ' + settings.email : '' %>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title><%= title %> — July-6 Hall</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="layout">
+  <%- include('sidebar') %>
+  <div class="main-content">
+    <div class="topbar"><h1><%= typeof heading !== 'undefined' ? heading : title %></h1><span style="font-size:12px;background:#eff6ff;color:#1d4ed8;padding:4px 12px;border-radius:20px;font-weight:700"><%= T.emoji %> <%= T.label %></span></div>
+    <div class="page-content">
+      <% if (typeof success !== 'undefined' && success && success.length) { %><div class="alert alert-success"><%= success %></div><% } %>
+      <% if (typeof error !== 'undefined' && error && error.length) { %><div class="alert alert-error"><%= error %></div><% } %>

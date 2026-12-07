@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title><%= title %> — July-6 Hall</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="layout">
+  <%- include('../admin/partials/sidebar') %>
+  <div class="main-content">
+    <div class="topbar"><h1>📄 Document Generator</h1><span style="font-size:12px;background:#fee2e2;color:#991b1b;padding:4px 12px;border-radius:20px;font-weight:700">🔒 Admin only</span></div>
+    <div class="page-content">
+      <div class="card" style="max-width:680px">
+        <div class="card-header"><h3>Official Document / ID Card তৈরি করুন</h3></div>
+        <div class="card-body">
+          <div class="form-group">
+            <label>Student *</label>
+            <select id="doc-sid" class="form-control">
+              <option value="">— Student select করুন —</option>
+              <% students.forEach(st => { %><option value="<%= st.id %>"><%= st.name %> (<%= st.student_id||'ID নেই' %><%= st.room_number ? ' · Room '+st.room_number : '' %>)</option><% }) %>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Document Type</label>
+            <select id="doc-type" class="form-control" onchange="onType()">
+              <option value="id-card">🪪 Hall ID Card (printable)</option>
+              <option value="leaving-certificate">🎓 Hall Leaving Certificate</option>
+              <option value="character-certificate">⭐ Character Certificate</option>
+              <option value="residence-proof">🏠 Residence Proof / Bonafide Letter</option>
+            </select>
+          </div>
+          <button class="btn btn-primary btn-full" onclick="genDoc()" id="doc-btn">✨ Generate Document</button>
+        </div>
+      </div>
+
+      <div id="doc-out-wrap" style="display:none;max-width:680px;margin-top:16px">
+        <div class="card">
+          <div class="card-header">
+            <h3>Generated Document</h3>
+            <div style="display:flex;gap:6px">
+              <button onclick="copyDoc()" class="btn btn-sm" style="background:#f1f5f9;border:1px solid #e2e8f0;padding:5px 12px;border-radius:7px;font-size:12px;cursor:pointer">📋 Copy</button>
+              <button onclick="printDoc()" class="btn btn-primary btn-sm">🖨️ Print</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div id="doc-out" style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:24px;white-space:pre-wrap;font-size:14px;line-height:2;color:#1e293b;font-family:'Times New Roman',serif"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+let _doc='';
+function onType(){
+  document.getElementById('doc-btn').textContent=document.getElementById('doc-type').value==='id-card'?'🪪 ID Card তৈরি করুন':'✨ Generate Document';
+}
+onType();
+async function genDoc(){
+  const sid=document.getElementById('doc-sid').value;
+  const type=document.getElementById('doc-type').value;
+  if(!sid){alert('আগে Student select করুন।');return;}
+  if(type==='id-card'){window.open('/ai/id-card/'+sid,'_blank');return;}
+  const btn=document.getElementById('doc-btn');
+  btn.textContent='⏳ Generating…';btn.disabled=true;
+  document.getElementById('doc-out-wrap').style.display='none';
+  try{
+    const res=await fetch('/ai/generate-document',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type,student_id:sid})});
+    const data=await res.json();
+    if(!data.ok){alert(data.message||'Error');return;}
+    _doc=data.document;
+    document.getElementById('doc-out').textContent=data.document;
+    document.getElementById('doc-out-wrap').style.display='block';
+  }catch(e){alert('Error: '+e.message);}
+  finally{btn.disabled=false;onType();}
+}
+function copyDoc(){navigator.clipboard.writeText(_doc).then(()=>alert('✅ Copied!'));}
+function printDoc(){const w=window.open('','_blank');w.document.write('<pre style="font-family:serif;font-size:14px;line-height:2;padding:40px;max-width:720px;margin:auto">'+_doc+'</pre>');w.print();}
+</script>
+</body></html>

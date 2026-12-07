@@ -1,0 +1,20 @@
+<%- include('partials/head', {heading: '🍽️ Meal Menus'}) %>
+<%
+  const tl = {breakfast:'🌅 Breakfast', lunch:'🍛 Lunch', dinner:'🌙 Dinner'};
+%>
+<div style="margin-bottom:12px;font-size:13px;color:#475569;">💡 প্রতিদিনের menu <a href="/ai/meal-routine">AI Meal Routine</a> নিজে দিয়ে দেয়। এখান থেকে হাতে বদলানো বা নতুন যোগ করা যায়।</div>
+<div class="card" style="margin-bottom:16px;"><div class="card-header"><h3>Menu যোগ করুন</h3></div><div class="card-body">
+  <form action="/staff/menus/add" method="POST" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end;">
+    <div class="form-group" style="margin:0"><label>তারিখ</label><input type="date" name="menu_date" class="form-control" value="<%= today %>" required></div>
+    <div class="form-group" style="margin:0"><label>বেলা</label><select name="meal_type" class="form-control"><option value="breakfast">Breakfast</option><option value="lunch">Lunch</option><option value="dinner">Dinner</option></select></div>
+    <div class="form-group" style="margin:0;grid-column:span 2;"><label>খাবার</label><input name="items" class="form-control" required placeholder="ভাত, ডাল, মাছ"></div>
+    <div class="form-group" style="margin:0"><label>দাম (৳)</label><input type="number" name="price" class="form-control" min="0" required></div>
+    <button class="btn btn-primary">+ Add</button>
+  </form></div></div>
+<div class="card"><div class="card-header"><h3>গতকাল থেকে পরবর্তী Menu (<%= menus.length %>)</h3></div><div class="card-body" style="overflow-x:auto;">
+  <% if (menus.length) { %><table class="table" style="width:100%;font-size:13px;"><thead><tr><th style="text-align:left;">তারিখ</th><th style="text-align:left;">বেলা</th><th style="text-align:left;">খাবার</th><th style="text-align:left;">দাম</th><th style="text-align:left;">কে দিয়েছে</th><th></th></tr></thead>
+  <tbody><% menus.forEach(m => { %><tr><td><%= new Date(m.menu_date).toLocaleDateString('en-GB') %></td><td><%= tl[m.meal_type] %></td><td><%= m.items %></td><td>৳<%= m.price %></td><td><%= m.ai_generated ? '🤖 Auto' : m.created_by_name %></td>
+    <td><form action="/staff/menus/<%= m.id %>/delete" method="POST" onsubmit="return confirm('মুছে ফেলবেন?')"><button class="btn btn-danger btn-sm">Delete</button></form></td></tr><% }) %></tbody></table>
+  <% } else { %><div class="empty-state"><p>কোনো menu নেই।</p></div><% } %>
+</div></div>
+<%- include('partials/foot') %>

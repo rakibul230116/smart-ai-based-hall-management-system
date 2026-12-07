@@ -1,0 +1,10 @@
+<%- include('partials/head', {heading: '👥 Students (শুধু দেখার জন্য)'}) %>
+<div class="card"><div class="card-header"><h3><%= students.length %> জন active student</h3></div>
+<div class="card-body" style="overflow-x:auto;">
+<table class="table" style="width:100%;font-size:13px;">
+  <thead><tr><th style="text-align:left;">নাম</th><th style="text-align:left;">ID</th><th style="text-align:left;">Dept</th><th style="text-align:left;">Session</th><th style="text-align:left;">Room</th><th style="text-align:left;">Phone</th><th style="text-align:left;">বাকি Dues</th></tr></thead>
+  <tbody><% students.forEach(s => { %><tr><td><strong><%= s.name %></strong></td><td><%= s.student_id||'—' %></td><td><%= s.department||'—' %></td><td><%= s.session||'—' %></td>
+    <td><%= s.room_number ? s.room_number+' (seat '+s.seat_number+')' : '—' %></td><td><%= s.phone||'—' %></td>
+    <td><% if (Number(s.unpaid)) { %><span class="badge badge-danger"><%= s.unpaid %> মাস</span><% } else { %><span class="badge badge-success">নেই</span><% } %></td></tr><% }) %></tbody>
+</table></div></div>
+<%- include('partials/foot') %>

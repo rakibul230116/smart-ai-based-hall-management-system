@@ -1,0 +1,15 @@
+<%- include('partials/head', {heading: '💰 Dues & Payments'}) %>
+<div style="display:flex;gap:8px;margin-bottom:14px;">
+  <a href="/staff/dues?filter=unpaid" class="btn btn-sm <%= filter==='unpaid'?'btn-primary':'btn-outline' %>">⏳ Unpaid</a>
+  <a href="/staff/dues?filter=overdue" class="btn btn-sm <%= filter==='overdue'?'btn-primary':'btn-outline' %>">⚠️ Overdue</a>
+  <a href="/staff/dues?filter=paid" class="btn btn-sm <%= filter==='paid'?'btn-primary':'btn-outline' %>">✅ Paid</a>
+</div>
+<div class="card"><div class="card-body" style="overflow-x:auto;">
+<% if (dues.length) { %><table class="table" style="width:100%;font-size:13px;"><thead><tr><th style="text-align:left;">Student</th><th style="text-align:left;">মাস</th><th style="text-align:left;">Amount</th><th style="text-align:left;">শেষ তারিখ</th><th style="text-align:left;">অবস্থা</th><th></th></tr></thead>
+<tbody><% dues.forEach(d => { const over = d.status==='unpaid' && new Date(d.due_date) < new Date(); %>
+<tr><td><%= d.name %> (<%= d.student_id||'' %>)</td><td><%= d.month %> <%= d.year %></td><td>৳<%= Number(d.amount).toLocaleString('en-US') %></td><td><%= new Date(d.due_date).toLocaleDateString('en-GB') %></td>
+<td><span class="badge badge-<%= d.status==='paid'?'success':over?'danger':'warning' %>"><%= d.status==='paid'?'Paid':over?'Overdue':'Unpaid' %></span></td>
+<td><% if (d.status==='unpaid') { %><form action="/staff/dues/<%= d.id %>/pay?filter=<%= filter %>" method="POST" style="display:flex;gap:4px;"><select name="payment_method" class="form-control" style="padding:4px;"><option value="cash">Cash</option><option value="bkash">bKash</option><option value="nagad">Nagad</option><option value="bank">Bank</option></select><input name="transaction_id" class="form-control" placeholder="Txn ID" style="padding:4px;width:110px;"><button class="btn btn-primary btn-sm" onclick="return confirm('Payment নিশ্চিত?')">Paid</button></form><% } else { %><%= d.paid_on ? new Date(d.paid_on).toLocaleDateString('en-GB') : '' %><% } %></td></tr>
+<% }) %></tbody></table><% } else { %><div class="empty-state"><p>কিছু নেই।</p></div><% } %>
+</div></div>
+<%- include('partials/foot') %>

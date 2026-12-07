@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title><%= title %> — July-6 Hall</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="layout">
+  <%- include('../admin/partials/sidebar') %>
+  <div class="main-content">
+    <div class="topbar"><h1>✨ AI Notice Generator</h1><span style="font-size:12px;background:#f5f3ff;color:#7c3aed;padding:4px 12px;border-radius:20px;font-weight:700">AI</span></div>
+    <div class="page-content">
+      <div class="card" style="max-width:720px">
+        <div class="card-header"><h3>Notice Generate করুন</h3></div>
+        <div class="card-body">
+          <div style="display:flex;gap:12px;align-items:flex-end;margin-bottom:14px;flex-wrap:wrap">
+            <div class="form-group" style="flex:1;margin-bottom:0">
+              <label>Topic লিখুন</label>
+              <input id="n-topic" type="text" class="form-control" placeholder="e.g. July 20 তে বিদ্যুৎ বন্ধ থাকবে সকাল ১০টা – দুপুর ২টা" onkeydown="if(event.key==='Enter')gen()">
+            </div>
+            <div class="form-group" style="margin-bottom:0;min-width:110px">
+              <label>ভাষা</label>
+              <select id="n-lang" class="form-control"><option value="bangla">বাংলা</option><option value="english">English</option></select>
+            </div>
+          </div>
+          <div style="display:flex;gap:12px;margin-bottom:14px;flex-wrap:wrap">
+            <div class="form-group" style="margin-bottom:0;min-width:160px">
+              <label>📅 Notice এর তারিখ</label>
+              <input id="n-date" type="date" class="form-control" value="<%= today %>">
+            </div>
+            <div class="form-group" style="margin-bottom:0;flex:1;min-width:240px">
+              <label>✍️ স্বাক্ষর (কে sign করবেন)</label>
+              <select id="n-signer" class="form-control">
+                <% people.forEach(p => { %><option value="<%= p.name %>" data-desig="<%= p.designation || (p.role_type==='provost'?'Provost':'') %>"><%= p.name %> — <%= p.designation || p.role_type %></option><% }) %>
+                <option value="<%= user.name %>" data-desig="Admin" <%= people.length?'':'selected' %>><%= user.name %> — Admin (আমি)</option>
+              </select>
+            </div>
+          </div>
+          <!-- Quick topics -->
+          <div style="margin-bottom:16px">
+            <div style="font-size:12px;color:#64748b;margin-bottom:6px;font-weight:600">💡 Quick topics:</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px">
+              <% ['বিদ্যুৎ বন্ধ','পানি সরবরাহ বন্ধ','Hall fee deadline','Fire drill','WiFi maintenance','New student orientation','পরীক্ষার সময় নিরবতা'].forEach(t=>{ %>
+                <button onclick="document.getElementById('n-topic').value='<%= t %>'" style="background:#fff;border:1.5px solid #e2e8f0;padding:4px 12px;border-radius:20px;font-size:12px;cursor:pointer;transition:.15s" onmouseover="this.style.borderColor='#1a4a8a'" onmouseout="this.style.borderColor='#e2e8f0'"><%= t %></button>
+              <% }) %>
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="gen()" id="gen-btn">✨ Generate Notice</button>
+
+          <!-- Output -->
+          <div id="out-wrap" style="display:none;margin-top:20px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px">
+              <span style="font-weight:700;font-size:13px">Generated Notice</span>
+              <div style="display:flex;gap:6px">
+                <button onclick="copyNotice()" class="btn btn-sm" style="background:#f1f5f9;border:1px solid #e2e8f0;padding:5px 12px;border-radius:7px;font-size:12px;cursor:pointer">📋 Copy</button>
+                <button onclick="postNotice()" id="post-btn" class="btn btn-primary btn-sm">📢 Post Notice</button>
+              </div>
+            </div>
+            <div id="notice-out" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:18px;white-space:pre-wrap;font-size:14px;line-height:1.9;color:#1e293b;min-height:130px;font-family:serif"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+let _notice='',_title='',_priority='normal',_date='';
+async function gen(){
+  const topic=document.getElementById('n-topic').value.trim();
+  if(!topic){alert('Topic লিখুন!');return;}
+  const btn=document.getElementById('gen-btn');
+  btn.textContent='⏳ Generating…';btn.disabled=true;
+  document.getElementById('out-wrap').style.display='none';
+  try{
+    const res=await fetch('/ai/generate-notice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({topic,language:document.getElementById('n-lang').value,date:document.getElementById('n-date').value,signer_name:document.getElementById('n-signer').value,signer_designation:document.getElementById('n-signer').selectedOptions[0].dataset.desig||''})});
+    const data=await res.json();
+    if(!data.ok){alert(data.message||'Error');return;}
+    _notice=data.notice;_title=data.title;_priority=data.priority;_date=data.date;
+    document.getElementById('notice-out').textContent=data.notice;
+    document.getElementById('out-wrap').style.display='block';
+  }catch(e){alert('Error: '+e.message);}
+  finally{btn.textContent='✨ Generate Notice';btn.disabled=false;}
+}
+function copyNotice(){navigator.clipboard.writeText(_notice).then(()=>alert('✅ Copied!'));}
+async function postNotice(){
+  if(!_notice)return;
+  const btn=document.getElementById('post-btn');
+  btn.textContent='⏳ Posting…';btn.disabled=true;
+  try{
+    const res=await fetch('/ai/post-notice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:_title,content:_notice,priority:_priority==='high'?'urgent':'normal',publish_date:_date})});
+    const data=await res.json();
+    if(data.ok){alert('✅ Notice posted! Notice Board e dekhun.');window.location.href='/admin/notices';}
+    else alert('❌ '+(data.message||'Post failed'));
+  }catch(e){alert('Error: '+e.message);}
+  finally{btn.textContent='📢 Post Notice';btn.disabled=false;}
+}
+</script>
+</body></html>

@@ -1,0 +1,15 @@
+<%- include('partials/head', {heading: '🎟️ Token Counter (আজ)'}) %>
+<%
+  const tl = {breakfast:'🌅 Breakfast', lunch:'🍛 Lunch', dinner:'🌙 Dinner'};
+%>
+<div class="card" style="margin-bottom:16px;"><div class="card-body">
+  <form action="/staff/tokens/use" method="POST" style="display:flex;gap:8px;flex-wrap:wrap;">
+    <input name="token_code" class="form-control" placeholder="Student এর token code লিখুন…" autofocus required style="flex:1;min-width:240px;font-size:16px;padding:10px 12px;">
+    <button class="btn btn-primary">✅ Token নিন</button>
+  </form></div></div>
+<div class="card"><div class="card-header"><h3>আজকের সব token (<%= tokens.length %>)</h3></div><div class="card-body" style="overflow-x:auto;">
+<% if (tokens.length) { %><table class="table" style="width:100%;font-size:13px;"><thead><tr><th style="text-align:left;">বেলা</th><th style="text-align:left;">Student</th><th style="text-align:left;">Token</th><th style="text-align:left;">পরিমাণ</th><th style="text-align:left;">অবস্থা</th></tr></thead>
+<tbody><% tokens.forEach(t => { %><tr><td><%= tl[t.meal_type] %></td><td><%= t.name %> (<%= t.student_id||'' %>)</td><td><code><%= t.token_code %></code></td><td><%= t.quantity %></td>
+<td><span class="badge badge-<%= t.status==='used'?'success':'warning' %>"><%= t.status==='used' ? 'নেওয়া হয়েছে' : 'বাকি' %></span></td></tr><% }) %></tbody></table>
+<% } else { %><div class="empty-state"><p>আজকের জন্য কোনো token নেই।</p></div><% } %></div></div>
+<%- include('partials/foot') %>

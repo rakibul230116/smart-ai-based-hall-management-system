@@ -1,0 +1,74 @@
+<%- include('partials/head', {heading: T.emoji + ' ' + T.label + ' Dashboard'}) %>
+<%
+  const PL = {4:['🔴 Critical','#dc2626'],3:['🟠 High','#ea580c'],2:['🟡 Medium','#ca8a04'],1:['🟢 Low','#16a34a']};
+  const bn = n => '৳' + Number(n||0).toLocaleString('en-US');
+  const tl = {breakfast:'🌅 Breakfast', lunch:'🍛 Lunch', dinner:'🌙 Dinner'};
+  const stat = (label, val, color, sub) => `<div class="card"><div class="card-body"><div style="font-size:12px;color:#64748b;">${label}</div><div style="font-size:22px;font-weight:800;color:${color||'#0f172a'};">${val}</div>${sub?`<div style="font-size:12px;color:#64748b;">${sub}</div>`:''}</div></div>`;
+%>
+<div style="margin-bottom:14px;font-size:15px;">স্বাগতম, <strong><%= user.name %></strong> 👋</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px;">
+  <%- stat('⏳ Pending কাজ', mine.pending, '#dc2626') %>
+  <%- stat('🔄 চলমান', mine.in_progress, '#d97706') %>
+  <%- stat('✅ সম্পন্ন', mine.resolved, '#16a34a') %>
+  <% if (typeof rep !== 'undefined') { %>
+    <%- stat('💰 মোট বাকি Dues', bn(rep.dues.unpaid_amount), '#dc2626', rep.dues.overdue_count + 'টি overdue') %>
+    <%- stat('🛏️ খালি Seat', rep.vacancy.free + ' / ' + rep.vacancy.capacity, '#0f172a') %>
+    <%- stat('📝 Open Complaint', openAll, '#ea580c') %>
+  <% } %>
+  <% if (typeof monthSales !== 'undefined') { %><%- stat('🍽️ এ মাসের Meal বিক্রি', bn(monthSales), '#0f172a') %><% } %>
+</div>
+
+<% if (typeof today !== 'undefined') { %>
+<div class="card" style="margin-bottom:16px;">
+  <div class="card-header"><h3>🍽️ আজকের Menu ও Token</h3></div>
+  <div class="card-body">
+    <% if (today.length) { %><table class="table" style="width:100%;font-size:13px;">
+      <thead><tr><th style="text-align:left;">বেলা</th><th style="text-align:left;">Menu</th><th style="text-align:left;">দাম</th><th style="text-align:left;">বিক্রি</th><th style="text-align:left;">নেওয়া হয়েছে</th></tr></thead>
+      <tbody><% today.forEach(m => { %><tr><td><%= tl[m.meal_type] %></td><td><%= m.items %></td><td>৳<%= m.price %></td><td><strong><%= m.sold %></strong></td><td><%= m.used %></td></tr><% }) %></tbody></table>
+    <% } else { %><div style="color:#94a3b8;">আজকের menu এখনো নেই। <a href="/staff/menus">Menu দিন</a> বা <a href="/ai/meal-routine">AI Routine</a> চালু করুন।</div><% } %>
+    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;"><a class="btn btn-primary btn-sm" href="/staff/tokens">🎟️ Token Counter</a><a class="btn btn-outline btn-sm" href="/staff/menus">Menu manage</a></div>
+  </div>
+</div>
+<% } %>
+
+<% if (typeof critical !== 'undefined') { %>
+<div class="card" style="margin-bottom:16px;">
+  <div class="card-header"><h3>🚨 জরুরি / High priority complaint</h3></div>
+  <div class="card-body">
+    <% if (critical.length) { critical.forEach(c => { %>
+      <div style="border-left:4px solid <%= PL[c.priority][1] %>;padding:6px 10px;margin-bottom:8px;background:#f8fafc;border-radius:6px;font-size:13px;">
+        <strong><%= PL[c.priority][0] %> — <%= c.subject %></strong> · <%= c.student_name %> (Room <%= c.room_number||'—' %>)<br>
+        <span style="color:#64748b;font-size:12px;">দায়িত্বে: <%= c.assigned_name || 'Admin' %> · <%= c.status %></span>
+      </div>
+    <% }) %><a href="/staff/complaints" class="btn btn-primary btn-sm">সব complaint দেখুন</a>
+    <% } else { %><div style="color:#16a34a;">✅ কোনো জরুরি complaint নেই।</div><% } %>
+  </div>
+</div>
+<% } %>
+
+<% if (typeof rep !== 'undefined' && T.dues) { %>
+<div class="card" style="margin-bottom:16px;">
+  <div class="card-header"><h3>⚠️ শীর্ষ Defaulter</h3></div>
+  <div class="card-body">
+    <% if (rep.dues.defaulters.length) { %><table class="table" style="width:100%;font-size:13px;"><thead><tr><th style="text-align:left;">Student</th><th style="text-align:left;">Room</th><th style="text-align:left;">মাস</th><th style="text-align:left;">বাকি</th></tr></thead>
+      <tbody><% rep.dues.defaulters.slice(0,6).forEach(s => { %><tr><td><%= s.name %> (<%= s.student_id||'—' %>)</td><td><%= s.room_number||'—' %></td><td><%= s.months %></td><td><strong><%= bn(s.total) %></strong></td></tr><% }) %></tbody></table>
+      <a href="/staff/dues?filter=overdue" class="btn btn-primary btn-sm" style="margin-top:8px;">Dues manage</a>
+    <% } else { %><div style="color:#16a34a;">✅ কারও due বাকি নেই।</div><% } %>
+  </div>
+</div>
+<% } %>
+
+<div class="card">
+  <div class="card-header"><h3>🎯 আমার জরুরি কাজ</h3></div>
+  <div class="card-body">
+    <% if (urgent.length) { urgent.forEach(c => { %>
+      <div style="border-left:4px solid <%= PL[c.priority||2][1] %>;padding:6px 10px;margin-bottom:8px;background:#f8fafc;border-radius:6px;font-size:13px;">
+        <strong><%= PL[c.priority||2][0] %> — <%= c.subject %></strong><br>
+        <span style="color:#64748b;font-size:12px;">📍 <%= c.location || ('Room ' + (c.room_number||'—')) %> · 👤 <%= c.student_name %> · <%= c.status %></span>
+      </div>
+    <% }) %><a href="/staff/tasks" class="btn btn-primary btn-sm">সব কাজ দেখুন</a>
+    <% } else { %><div style="color:#16a34a;">✅ এখন কোনো pending কাজ নেই।</div><% } %>
+  </div>
+</div>
+<%- include('partials/foot') %>

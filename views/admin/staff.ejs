@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title><%= title %> — July-6 Hall</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="layout">
+  <%- include('partials/sidebar') %>
+  <div class="main-content">
+    <div class="topbar"><h1>🪪 Staff Accounts</h1></div>
+    <div class="page-content">
+      <% if (success.length) { %><div class="alert alert-success">✓ <%= success %></div><% } %>
+      <% if (error.length) { %><div class="alert alert-error">✕ <%= error %></div><% } %>
+
+      <div class="card" style="margin-bottom:16px;border-left:5px solid #1a4a8a;">
+        <div class="card-body" style="font-size:13px;line-height:1.9;">
+          প্রতিটি staff এর নিজস্ব login আর আলাদা interface আছে। Complaint এলে AI সঠিক ধরনের staff কে কাজ দেয় (যার কাজ কম থাকে তাকে আগে)। Staff না থাকলে Admin এর কাছে যায়।
+          <div style="margin-top:6px;color:#475569;">
+            <% Object.entries(STAFF_TYPES).forEach(([k,t]) => { %><span style="display:inline-block;background:#f1f5f9;border-radius:6px;padding:2px 8px;margin:2px 4px 2px 0;"><%= t.emoji %> <%= t.label %></span><% }) %>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;"><div class="card-header"><h3>নতুন Staff Account</h3></div><div class="card-body">
+        <form action="/admin/staff/add" method="POST" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;align-items:end;">
+          <div class="form-group" style="margin:0"><label>নাম *</label><input name="name" class="form-control" required></div>
+          <div class="form-group" style="margin:0"><label>Email (login) *</label><input type="email" name="email" class="form-control" required></div>
+          <div class="form-group" style="margin:0"><label>Phone</label><input name="phone" class="form-control"></div>
+          <div class="form-group" style="margin:0"><label>ধরন *</label>
+            <select name="staff_type" class="form-control" required><% Object.entries(STAFF_TYPES).forEach(([k,t]) => { %><option value="<%= k %>"><%= t.emoji %> <%= t.label %></option><% }) %></select></div>
+          <div class="form-group" style="margin:0"><label>Password * (৬+)</label><input type="text" name="password" class="form-control" minlength="6" required></div>
+          <button class="btn btn-primary">+ Account তৈরি</button>
+        </form>
+      </div></div>
+
+      <div class="card"><div class="card-header"><h3>সব Staff (<%= staff.length %>)</h3></div><div class="card-body" style="overflow-x:auto;">
+        <% if (staff.length) { %><table class="table" style="width:100%;font-size:13px;">
+          <thead><tr><th style="text-align:left;">নাম</th><th style="text-align:left;">ধরন</th><th style="text-align:left;">Email</th><th style="text-align:left;">Phone</th><th style="text-align:left;">চলমান কাজ</th><th style="text-align:left;">অবস্থা</th><th></th></tr></thead>
+          <tbody><% staff.forEach(s => { const t = STAFF_TYPES[s.staff_type] || {label:s.staff_type,emoji:'👤'}; %>
+            <tr><td><strong><%= s.name %></strong></td><td><%= t.emoji %> <%= t.label %></td><td><%= s.email %></td><td><%= s.phone||'—' %></td><td><%= s.open_tasks %></td>
+              <td><span class="badge badge-<%= s.status==='active'?'success':'danger' %>"><%= s.status %></span></td>
+              <td style="white-space:nowrap;">
+                <form action="/admin/staff/<%= s.id %>/toggle" method="POST" style="display:inline;"><button class="btn btn-outline btn-sm"><%= s.status==='active'?'বন্ধ করুন':'চালু করুন' %></button></form>
+                <form action="/admin/staff/<%= s.id %>/password" method="POST" style="display:inline-flex;gap:4px;"><input name="password" class="form-control" placeholder="নতুন password" minlength="6" style="padding:4px 8px;width:130px;" required><button class="btn btn-primary btn-sm">Reset</button></form>
+              </td></tr><% }) %></tbody></table>
+        <% } else { %><div class="empty-state"><div class="empty-icon">🪪</div><p>এখনো কোনো staff account নেই। উপরের form থেকে তৈরি করুন।</p></div><% } %>
+      </div></div>
+    </div>
+  </div>
+</div>
+</body></html>

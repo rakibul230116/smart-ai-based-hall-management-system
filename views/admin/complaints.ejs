@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> — July-6 Hall</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="layout">
+  <%- include('partials/sidebar') %>
+  <div class="main-content">
+    <div class="topbar"><h1>📝 Complaints</h1></div>
+    <div class="page-content">
+      <% if (success.length) { %><div class="alert alert-success">✓ <%= success %></div><% } %>
+      <%
+  const PL = {4:['🔴 Critical','#dc2626'],3:['🟠 High','#ea580c'],2:['🟡 Medium','#ca8a04'],1:['🟢 Low','#16a34a']};
+  const q = (o) => { const p = Object.assign({status: filter||'', priority, assignee}, o); return '/admin/complaints?' + Object.entries(p).filter(([k,v])=>v).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&'); };
+%>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;">
+        <% [4,3,2,1].forEach(n => { %>
+        <a href="<%= q({priority: String(priority)===String(n)?'':n}) %>" style="text-decoration:none;background:#fff;border:2px solid <%= String(priority)===String(n)?PL[n][1]:'#e2e8f0' %>;border-left:5px solid <%= PL[n][1] %>;border-radius:10px;padding:10px 14px;color:inherit;">
+          <div style="font-size:12px;color:#64748b;"><%= PL[n][0] %></div>
+          <div style="font-size:22px;font-weight:800;color:<%= PL[n][1] %>;"><%= byPriority[n] %> <span style="font-size:11px;font-weight:500;color:#94a3b8;">open</span></div>
+        </a>
+        <% }) %>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+        <a href="<%= q({status:''}) %>" class="btn btn-sm <%= !filter?'btn-primary':'btn-outline' %>">All</a>
+        <a href="<%= q({status:'pending'}) %>" class="btn btn-sm <%= filter==='pending'?'btn-primary':'btn-outline' %>">⏳ Pending</a>
+        <a href="<%= q({status:'in_progress'}) %>" class="btn btn-sm <%= filter==='in_progress'?'btn-primary':'btn-outline' %>">🔄 In Progress</a>
+        <a href="<%= q({status:'resolved'}) %>" class="btn btn-sm <%= filter==='resolved'?'btn-primary':'btn-outline' %>">✅ Resolved</a>
+      </div>
+      <% if (assignees.length) { %>
+      <div style="display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap;align-items:center;">
+        <span style="font-size:12px;color:#64748b;font-weight:600;">👤 Assigned to:</span>
+        <a href="<%= q({assignee:''}) %>" class="btn btn-sm <%= !assignee?'btn-primary':'btn-outline' %>">Everyone</a>
+        <% assignees.forEach(a => { %><a href="<%= q({assignee:a.name}) %>" class="btn btn-sm <%= String(assignee)===String(a.name)?'btn-primary':'btn-outline' %>"><%= a.name %> (<%= a.open_count %>)</a><% }) %>
+      </div>
+      <% } %>
+      <% if (complaints.length) { %>
+        <% complaints.forEach(c => { %>
+        <div class="card" style="margin-bottom:14px;border-left:5px solid <%= (PL[c.priority]||PL[2])[1] %>;">
+          <div class="card-body">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px;">
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                  <span class="badge" style="background:<%= (PL[c.priority]||PL[2])[1] %>;color:#fff;"><%= (PL[c.priority]||PL[2])[0] %></span>
+                  <strong style="font-size:15px;"><%= c.subject %></strong>
+                  <span class="badge badge-secondary">
+                    <%= c.category==='water'?'💧 Water':c.category==='electricity'?'⚡ Electricity':c.category==='food'?'🍽️ Food Issue':c.category==='maintenance'?'🔧 Maintenance':c.category==='security'?'🔒 Security':'📋 Other' %>
+                  </span>
+                  <span class="badge badge-<%= c.status==='resolved'?'success':c.status==='in_progress'?'info':'warning' %>">
+                    <%= c.status.replace('_',' ') %>
+                  </span>
+                </div>
+                <div style="font-size:12px;color:var(--muted);">By <strong><%= c.student_name %></strong> (<%= c.student_id %>) · <%= new Date(c.created_at).toLocaleString() %></div>
+              </div>
+            </div>
+            <p style="font-size:13px;margin-bottom:8px;"><%= c.description %></p>
+            <% if(c.location){ %><div style="font-size:12px;color:#64748b;margin-bottom:6px;">📍 <%= c.location %></div><% } %>
+            <% if(c.ai_summary){ %><div style="font-size:12px;color:#7c3aed;margin-bottom:6px;">✨ AI summary: <%= c.ai_summary %></div><% } %>
+            <div style="font-size:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:7px 10px;margin-bottom:10px;">
+              👤 <strong>Assigned to:</strong>
+              <% if(c.assigned_name){ %><%= c.assigned_name %> — <%= c.assigned_designation||'' %>
+                <% if(c.assigned_phone){ %> · <a href="tel:<%= c.assigned_phone %>">📞 <%= c.assigned_phone %></a><% } %>
+              <% } else { %><span style="color:#94a3b8;">Admin (no matching staff in Administration)</span><% } %>
+            </div>
+            <% if(c.admin_reply){ %>
+            <div class="complaint-reply"><strong style="font-size:12px;color:var(--info);">Admin Reply:</strong><p style="margin-top:4px;"><%= c.admin_reply %></p></div>
+            <% } %>
+            <% if(c.status !== 'resolved'){ %>
+            <form action="/admin/complaints/<%= c.id %>/reply" method="POST" style="margin-top:12px;">
+              <div class="form-row">
+                <div class="form-group"><label>Reply</label><textarea name="admin_reply" class="form-control" rows="2" style="resize:vertical;"><%= c.admin_reply||'' %></textarea></div>
+                <div class="form-group"><label>Update Status</label>
+                  <select name="status" class="form-control">
+                    <option value="pending" <%= c.status==='pending'?'selected':'' %>>Pending</option>
+                    <option value="in_progress" <%= c.status==='in_progress'?'selected':'' %>>In Progress</option>
+                    <option value="resolved" <%= c.status==='resolved'?'selected':'' %>>Resolved</option>
+                  </select>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary btn-sm">Send Reply</button>
+              <button type="button" class="btn btn-sm" style="background:#f5f3ff;border:1px solid #ddd6fe;color:#7c3aed;margin-left:6px" onclick="getAiReply(<%= c.id %>)">✨ AI Draft Reply</button>
+            </form>
+            <% } %>
+          </div>
+        </div>
+        <% }) %>
+      <% } else { %>
+      <div class="card"><div class="card-body"><div class="empty-state"><div class="empty-icon">📝</div><p>No complaints found.</p></div></div></div>
+      <% } %>
+    </div>
+  </div>
+</div>
+</body></html>
+
+<!-- AI Reply Modal -->
+<div id="ai-reply-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;align-items:center;justify-content:center">
+  <div style="background:#fff;border-radius:14px;padding:24px;max-width:500px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,.3)">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <strong>✨ AI Drafted Reply</strong>
+      <button onclick="document.getElementById('ai-reply-modal').style.display='none'" style="background:none;border:none;font-size:18px;cursor:pointer;color:#64748b">✕</button>
+    </div>
+    <div style="background:#f5f3ff;border:1px solid #ddd6fe;border-radius:8px;padding:12px;margin-bottom:12px">
+      <div style="font-size:11px;color:#7c3aed;font-weight:700;margin-bottom:4px">AI Response</div>
+      <div id="ai-reply-text" style="font-size:13.5px;line-height:1.6"></div>
+    </div>
+    <div id="ai-meta" style="font-size:12px;color:#64748b;margin-bottom:14px"></div>
+    <div style="display:flex;gap:8px">
+      <button onclick="copyAndFill()" class="btn btn-primary btn-sm">📋 Use This Reply</button>
+      <button onclick="document.getElementById('ai-reply-modal').style.display='none'" class="btn btn-sm" style="background:#f1f5f9;border:1px solid #e2e8f0;padding:6px 12px;border-radius:7px;cursor:pointer">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let _currentReplyText = '';
+let _currentComplaintId = '';
+
+async function getAiReply(complaintId) {
+  _currentComplaintId = complaintId;
+  const modal = document.getElementById('ai-reply-modal');
+  document.getElementById('ai-reply-text').textContent = '⏳ AI generating reply…';
+  document.getElementById('ai-meta').textContent = '';
+  modal.style.display = 'flex';
+  try {
+    const res = await fetch('/ai/complaint-reply', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ complaint_id: complaintId }),
+    });
+    const data = await res.json();
+    if (!data.ok) { document.getElementById('ai-reply-text').textContent = '❌ ' + data.message; return; }
+    _currentReplyText = data.response;
+    document.getElementById('ai-reply-text').textContent = data.response;
+    document.getElementById('ai-meta').textContent = `Priority: ${data.priority} · Est. resolution: ${data.days} day(s)`;
+  } catch(e) {
+    document.getElementById('ai-reply-text').textContent = '❌ Error: ' + e.message;
+  }
+}
+
+function copyAndFill() {
+  // Fill the textarea of the relevant complaint form
+  const textareas = document.querySelectorAll('textarea[name="admin_reply"]');
+  textareas.forEach(ta => {
+    const form = ta.closest('form');
+    if (form && form.action.includes('/' + _currentComplaintId + '/')) {
+      ta.value = _currentReplyText;
+    }
+  });
+  document.getElementById('ai-reply-modal').style.display = 'none';
+}
+</script>

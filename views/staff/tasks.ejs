@@ -1,0 +1,40 @@
+<%- include('partials/head', {heading: all ? '📝 সব Complaint' : '🎯 আমার কাজ'}) %>
+<%
+  const PL = {4:['🔴 Critical','#dc2626'],3:['🟠 High','#ea580c'],2:['🟡 Medium','#ca8a04'],1:['🟢 Low','#16a34a']};
+  const base = all ? '/staff/complaints' : '/staff/tasks';
+  const q = o => { const p = Object.assign({status, priority}, o); return base + '?' + Object.entries(p).filter(([k,v])=>v).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&'); };
+%>
+<div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+  <a href="<%= q({status:''}) %>" class="btn btn-sm <%= !status?'btn-primary':'btn-outline' %>">সব</a>
+  <a href="<%= q({status:'pending'}) %>" class="btn btn-sm <%= status==='pending'?'btn-primary':'btn-outline' %>">⏳ Pending</a>
+  <a href="<%= q({status:'in_progress'}) %>" class="btn btn-sm <%= status==='in_progress'?'btn-primary':'btn-outline' %>">🔄 চলমান</a>
+  <a href="<%= q({status:'resolved'}) %>" class="btn btn-sm <%= status==='resolved'?'btn-primary':'btn-outline' %>">✅ সম্পন্ন</a>
+  <span style="border-left:1px solid #e2e8f0;margin:0 4px;"></span>
+  <% [4,3,2,1].forEach(n => { %><a href="<%= q({priority: String(priority)===String(n)?'':n}) %>" class="btn btn-sm <%= String(priority)===String(n)?'btn-primary':'btn-outline' %>"><%= PL[n][0] %></a><% }) %>
+</div>
+<% if (!rows.length) { %><div class="card"><div class="card-body"><div class="empty-state"><div class="empty-icon">✅</div><p>কোনো কাজ নেই।</p></div></div></div><% } %>
+<% rows.forEach(c => { const p = PL[c.priority] || PL[2]; %>
+<div class="card" style="margin-bottom:12px;border-left:5px solid <%= p[1] %>;">
+  <div class="card-body">
+    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+      <div><span class="badge" style="background:<%= p[1] %>;color:#fff;"><%= p[0] %></span> <strong style="font-size:15px;"><%= c.subject %></strong></div>
+      <span class="badge badge-<%= c.status==='resolved'?'success':c.status==='in_progress'?'info':'warning' %>"><%= c.status %></span>
+    </div>
+    <p style="font-size:13px;margin:8px 0;"><%= c.description %></p>
+    <div style="font-size:12px;color:#64748b;line-height:1.7;">
+      📍 <%= c.location || '—' %> · 🏠 Room <%= c.room_number || '—' %> · 👤 <%= c.student_name %> (<%= c.sid||'' %>)<% if (c.student_phone) { %> · <a href="tel:<%= c.student_phone %>">📞 <%= c.student_phone %></a><% } %><br>
+      <% if (all) { %>👷 দায়িত্বে: <%= c.assigned_name || 'Admin' %> · <% } %>🕒 <%= new Date(c.created_at).toLocaleString('en-GB') %>
+    </div>
+    <% if (c.ai_summary) { %><div style="font-size:12px;color:#7c3aed;margin-top:6px;">✨ <%= c.ai_summary %></div><% } %>
+    <% if (c.admin_reply) { %><div style="font-size:12.5px;background:#eff6ff;border-radius:8px;padding:7px 10px;margin-top:8px;">💬 <%= c.admin_reply %></div><% } %>
+    <% if (c.status !== 'resolved') { %>
+    <form action="/staff/tasks/<%= c.id %>/update" method="POST" style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+      <input type="text" name="note" class="form-control" placeholder="কাজের note (student দেখতে পাবে)" style="flex:1;min-width:200px;padding:6px 10px;">
+      <% if (c.status === 'pending') { %><button name="status" value="in_progress" class="btn btn-outline btn-sm">🔄 কাজ শুরু</button><% } %>
+      <button name="status" value="resolved" class="btn btn-primary btn-sm">✅ সম্পন্ন</button>
+    </form>
+    <% } %>
+  </div>
+</div>
+<% }) %>
+<%- include('partials/foot') %>

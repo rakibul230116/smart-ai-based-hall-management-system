@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title><%= title %> — July-6 Hall</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="layout">
+  <% if (user.role==='admin') { %><%- include('../admin/partials/sidebar') %><% } else if (user.role==='staff') { %><%- include('../staff/partials/sidebar') %><% } else { %><%- include('../student/partials/sidebar') %><% } %>
+  <div class="main-content">
+    <div class="topbar"><h1>📊 AI Reports</h1><span style="font-size:12px;background:#f5f3ff;color:#7c3aed;padding:4px 12px;border-radius:20px;font-weight:700">✨ AI</span></div>
+    <div class="page-content">
+      <%
+        const r = report, d = r.dues, bn = n => '৳' + Number(n||0).toLocaleString('en-US');
+        const tl = {breakfast:'🌅 Breakfast', lunch:'🍛 Lunch', dinner:'🌙 Dinner'};
+      %>
+      <div class="card" style="margin-bottom:16px;border-left:5px solid #7c3aed;">
+        <div class="card-body">
+          <div style="font-weight:700;color:#7c3aed;margin-bottom:6px;">✨ AI Summary &amp; Action Items</div>
+          <div id="ai-text" style="font-size:14px;line-height:1.8;white-space:pre-wrap;color:#374151;">⏳ AI report বিশ্লেষণ করছে…</div>
+          <button class="btn btn-sm btn-outline" style="margin-top:8px;" onclick="loadAI()">🔄 আবার বিশ্লেষণ</button>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px;">
+        <div class="card"><div class="card-body"><div style="font-size:12px;color:#64748b;">💰 মোট বাকি</div><div style="font-size:20px;font-weight:800;color:#dc2626;"><%= bn(d.unpaid_amount) %></div><div style="font-size:12px;color:#64748b;"><%= d.unpaid_count %>টি due</div></div></div>
+        <div class="card"><div class="card-body"><div style="font-size:12px;color:#64748b;">⏰ Overdue</div><div style="font-size:20px;font-weight:800;color:#ea580c;"><%= bn(d.overdue_amount) %></div><div style="font-size:12px;color:#64748b;"><%= d.overdue_count %>টি due</div></div></div>
+        <div class="card"><div class="card-body"><div style="font-size:12px;color:#64748b;">✅ এ মাসে আদায়</div><div style="font-size:20px;font-weight:800;color:#16a34a;"><%= bn(d.collected_month) %></div></div></div>
+        <div class="card"><div class="card-body"><div style="font-size:12px;color:#64748b;">🍽️ এ মাসের Meal বিক্রি</div><div style="font-size:20px;font-weight:800;"><%= bn(r.meals.total) %></div></div></div>
+        <div class="card"><div class="card-body"><div style="font-size:12px;color:#64748b;">🛏️ খালি Seat</div><div style="font-size:20px;font-weight:800;"><%= r.vacancy.free %> / <%= r.vacancy.capacity %></div><% if (user.role==='admin') { %><div style="font-size:12px;"><a href="/ai/room-planner">Room Planner →</a></div><% } %></div></div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-header"><h3>💰 Dues — মাস অনুযায়ী</h3></div>
+        <div class="card-body" style="overflow-x:auto;">
+          <% if (d.byMonth.length) { %>
+          <table class="table" style="width:100%;font-size:13px;">
+            <thead><tr><th style="text-align:left;">মাস</th><th style="text-align:left;">মোট</th><th style="text-align:left;">Paid</th><th style="text-align:left;">Unpaid</th><th style="text-align:left;">বাকি টাকা</th></tr></thead>
+            <tbody><% d.byMonth.forEach(m => { %><tr><td><%= m.month %> <%= m.year %></td><td><%= m.total %></td><td><%= m.paid %></td><td><%= m.unpaid %></td><td><%= bn(m.unpaid_amount) %></td></tr><% }) %></tbody>
+          </table><% } else { %><div class="empty-state"><p>কোনো due নেই।</p></div><% } %>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-header"><h3>⚠️ Defaulter List (Overdue আগে)</h3></div>
+        <div class="card-body" style="overflow-x:auto;">
+          <% if (d.defaulters.length) { %>
+          <table class="table" style="width:100%;font-size:13px;">
+            <thead><tr><th style="text-align:left;">Student</th><th style="text-align:left;">ID</th><th style="text-align:left;">Dept</th><th style="text-align:left;">Room</th><th style="text-align:left;">মাস</th><th style="text-align:left;">মোট বাকি</th><th style="text-align:left;">সবচেয়ে পুরোনো</th></tr></thead>
+            <tbody><% d.defaulters.forEach(s => { %>
+              <tr><td><%= s.name %></td><td><%= s.student_id||'—' %></td><td><%= s.department||'—' %></td><td><%= s.room_number||'—' %></td>
+                <td><%= s.months %><% if(Number(s.overdue_months)){ %> <span class="badge badge-danger"><%= s.overdue_months %> overdue</span><% } %></td>
+                <td><strong><%= bn(s.total) %></strong></td><td><%= new Date(s.oldest_due).toLocaleDateString('en-GB') %></td></tr>
+            <% }) %></tbody>
+          </table><% } else { %><div style="color:#16a34a;font-weight:600;">✅ কারও due বাকি নেই।</div><% } %>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-header"><h3>🍽️ Meal Report</h3></div>
+        <div class="card-body">
+          <table class="table" style="width:100%;font-size:13px;margin-bottom:12px;">
+            <thead><tr><th style="text-align:left;">বেলা (এই মাস)</th><th style="text-align:left;">Token</th><th style="text-align:left;">বিক্রি</th></tr></thead>
+            <tbody><% r.meals.byType.forEach(t => { %><tr><td><%= tl[t.meal_type]||t.meal_type %></td><td><%= t.qty %></td><td><%= bn(t.amount) %></td></tr><% }) %>
+            <% if(!r.meals.byType.length){ %><tr><td colspan="3" style="color:#94a3b8;">এই মাসে কোনো token বিক্রি হয়নি</td></tr><% } %></tbody>
+          </table>
+          <div style="font-size:12px;font-weight:700;color:#64748b;margin-bottom:6px;">আজ ও কালকের demand (kitchen এর জন্য)</div>
+          <% if (r.meals.demand.length) { %>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <% r.meals.demand.forEach(x => { %><span style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:6px 12px;font-size:12.5px;"><%= new Date(x.menu_date).toLocaleDateString('en-GB') %> · <%= tl[x.meal_type] %> → <strong><%= x.qty %></strong> token</span><% }) %>
+          </div><% } else { %><div style="color:#94a3b8;font-size:13px;">আজ/কালের জন্য কোনো menu নেই।</div><% } %>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3>🛏️ খালি Seat (<%= r.vacancy.free %>)</h3></div>
+        <div class="card-body">
+          <% if (r.vacancy.rooms.length) { %><div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <% r.vacancy.rooms.forEach(x => { %><span style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:6px 12px;font-size:12.5px;">Room <strong><%= x.room_number %></strong> · Floor <%= x.floor %> · <%= x.freeSeats.length %> seat খালি (<%= x.freeSeats.join(', ') %>)</span><% }) %>
+          </div><% } else { %><div>কোনো seat খালি নেই।</div><% } %>
+          <% if (user.role==='admin') { %><a href="/ai/room-planner" class="btn btn-primary btn-sm" style="margin-top:12px;">🧠 AI দিয়ে room allocation suggestion দেখুন</a><% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+async function loadAI(){
+  const el=document.getElementById('ai-text'); el.textContent='⏳ AI report বিশ্লেষণ করছে…';
+  try{
+    const res=await fetch('/ai/admin-report/narrative',{method:'POST'}); const d=await res.json();
+    el.textContent=d.ok?d.text:'❌ AI এখন unavailable ('+(d.message||'')+'). নিচের হিসাব ঠিকই আছে।';
+  }catch(e){el.textContent='❌ '+e.message;}
+}
+loadAI();
+</script>
+</body></html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title><%= title %> — July-6 Hall</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="layout">
+  <% if(user.role==='admin'){ %><%- include('../admin/partials/sidebar') %><% } else { %><%- include('../student/partials/sidebar') %><% } %>
+  <div class="main-content">
+    <div class="topbar"><h1>📝 Smart Complaint</h1><span style="font-size:12px;background:#dbeafe;color:#1d4ed8;padding:4px 12px;border-radius:20px;font-weight:700">✨ AI Powered</span></div>
+    <div class="page-content">
+
+      <!-- How it works -->
+      <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:14px 18px;margin-bottom:20px">
+        <div style="font-weight:700;color:#1d4ed8;margin-bottom:8px">⚡ AI কিভাবে কাজ করে?</div>
+        <div style="font-size:13px;color:#374151;margin-bottom:8px">তুমি complaint submit করলে AI automatically বুঝবে কোন সমস্যা এবং সঠিক person কে real-time notify করবে:</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;font-size:12px">
+          <span style="background:#fef3c7;border:1px solid #fde68a;padding:3px 10px;border-radius:12px">🍽️ খাবার সমস্যা → Dining Manager</span>
+          <span style="background:#fee2e2;border:1px solid #fecaca;padding:3px 10px;border-radius:12px">🔥 আগুন/Emergency → Provost</span>
+          <span style="background:#e0f2fe;border:1px solid #bae6fd;padding:3px 10px;border-radius:12px">🔧 Maintenance → Hall Staff</span>
+          <span style="background:#f3e8ff;border:1px solid #e9d5ff;padding:3px 10px;border-radius:12px">🛡️ Security → Security Guard</span>
+          <span style="background:#dcfce7;border:1px solid #bbf7d0;padding:3px 10px;border-radius:12px">📋 বাকি সব → Admin</span>
+        </div>
+      </div>
+
+      <div class="card" style="max-width:680px">
+        <div class="card-header"><h3>Complaint Submit করুন</h3></div>
+        <div class="card-body">
+          <div class="form-group">
+            <label>Subject *</label>
+            <input id="c-sub" type="text" class="form-control" placeholder="e.g. রাতের খাবারে পোকা পাওয়া গেছে / Fan কাজ করছে না">
+          </div>
+          <div class="form-group">
+            <label>বিস্তারিত বলুন *</label>
+            <textarea id="c-desc" class="form-control" rows="4" placeholder="সমস্যাটি বিস্তারিত বলুন — কখন হয়েছে, কোথায় হয়েছে, কতটা গুরুতর…"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Location (optional)</label>
+            <input id="c-loc" type="text" class="form-control" placeholder="e.g. Room 204, 2nd floor bathroom, Dining hall">
+          </div>
+          <button class="btn btn-primary btn-full" onclick="submitSmart()" id="s-btn" style="font-size:15px;padding:12px">🚀 Submit Complaint</button>
+        </div>
+      </div>
+
+      <!-- Result -->
+      <div id="result-wrap" style="display:none;max-width:680px;margin-top:16px">
+        <div class="card">
+          <div id="result-header" class="card-header" style="background:#16a34a">
+            <h3 style="color:#fff" id="result-title">✅ Submitted!</h3>
+          </div>
+          <div class="card-body">
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px">
+              <div style="text-align:center;background:#f8fafc;border-radius:8px;padding:10px">
+                <div style="font-size:1.5rem" id="r-emoji">📋</div>
+                <div style="font-size:11px;color:#64748b;margin-top:3px">Category</div>
+                <div style="font-weight:700;font-size:13px" id="r-cat">—</div>
+              </div>
+              <div style="text-align:center;background:#f8fafc;border-radius:8px;padding:10px">
+                <div style="font-size:1.5rem">⚠️</div>
+                <div style="font-size:11px;color:#64748b;margin-top:3px">Severity</div>
+                <div style="font-weight:700;font-size:13px" id="r-sev">—</div>
+              </div>
+              <div style="text-align:center;background:#f8fafc;border-radius:8px;padding:10px">
+                <div style="font-size:1.5rem">👤</div>
+                <div style="font-size:11px;color:#64748b;margin-top:3px">Notified</div>
+                <div style="font-weight:700;font-size:12px" id="r-notif">—</div>
+              </div>
+              <div style="text-align:center;background:#f8fafc;border-radius:8px;padding:10px">
+                <div style="font-size:1.5rem">🆔</div>
+                <div style="font-size:11px;color:#64748b;margin-top:3px">ID</div>
+                <div style="font-weight:700;font-size:13px" id="r-id">—</div>
+              </div>
+            </div>
+            <div id="r-ai-wrap" style="display:none;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:8px;padding:12px;margin-bottom:12px">
+              <div style="font-size:11px;color:#7c3aed;font-weight:700;margin-bottom:4px">✨ AI Response Preview (Admin দেখবে)</div>
+              <div id="r-ai-text" style="font-size:13px;line-height:1.6;color:#374151"></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <a href="/student/complaints" class="btn btn-outline-primary btn-sm" style="border:1.5px solid #1a4a8a;color:#1a4a8a;padding:6px 14px;border-radius:8px;font-size:13px;text-decoration:none">View My Complaints →</a>
+              <button onclick="resetForm()" class="btn btn-sm" style="background:#f1f5f9;border:1px solid #e2e8f0;padding:6px 14px;border-radius:8px;font-size:13px;cursor:pointer">Submit Another</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+<script>
+async function submitSmart() {
+  const subject = document.getElementById('c-sub').value.trim();
+  const desc    = document.getElementById('c-desc').value.trim();
+  const loc     = document.getElementById('c-loc').value.trim();
+  if (!subject || !desc) { alert('Subject এবং বিস্তারিত দিন।'); return; }
+  const btn = document.getElementById('s-btn');
+  btn.textContent='⏳ AI analyzing & submitting…'; btn.disabled=true;
+  try {
+    const res  = await fetch('/ai/smart-complaint',{ method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subject,description:desc,location:loc}) });
+    const data = await res.json();
+    if (!data.ok) { alert(data.message||'Error'); return; }
+    const hdrBg = data.severity==='high'?'#dc2626':data.severity==='medium'?'#d97706':'#16a34a';
+    document.getElementById('result-header').style.background = hdrBg;
+    document.getElementById('result-title').textContent = `${data.notifyEmoji} Complaint Submitted! ${data.notifyTarget} কে notify করা হয়েছে।`;
+    document.getElementById('r-emoji').textContent = data.notifyEmoji;
+    document.getElementById('r-cat').textContent   = data.category;
+    document.getElementById('r-sev').textContent   = data.severity;
+    document.getElementById('r-notif').textContent = data.notifyTarget;
+    document.getElementById('r-id').textContent    = '#'+data.complaintId;
+    if (data.aiResponse) { document.getElementById('r-ai-text').textContent=data.aiResponse; document.getElementById('r-ai-wrap').style.display='block'; }
+    document.getElementById('result-wrap').style.display='block';
+    document.getElementById('result-wrap').scrollIntoView({behavior:'smooth'});
+    document.getElementById('c-sub').value=''; document.getElementById('c-desc').value=''; document.getElementById('c-loc').value='';
+  } catch(e){ alert('Error: '+e.message); }
+  finally { btn.textContent='🚀 Submit Complaint'; btn.disabled=false; }
+}
+function resetForm(){ document.getElementById('result-wrap').style.display='none'; document.getElementById('c-sub').focus(); }
+</script>
+</body></html>

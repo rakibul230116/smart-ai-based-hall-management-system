@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title><%= title %> — July-6 Hall</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="layout">
+  <% if (user.role==='admin') { %><%- include('../admin/partials/sidebar') %><% } else if (user.role==='staff') { %><%- include('../staff/partials/sidebar') %><% } else { %><%- include('../student/partials/sidebar') %><% } %>
+  <div class="main-content">
+    <div class="topbar"><h1>🍽️ AI Meal Routine</h1><span style="font-size:12px;background:#f5f3ff;color:#7c3aed;padding:4px 12px;border-radius:20px;font-weight:700">✨ AI</span></div>
+    <div class="page-content">
+      <%
+        const days = ['রবিবার','সোমবার','মঙ্গলবার','বুধবার','বৃহস্পতিবার','শুক্রবার','শনিবার'];
+        const tl = {breakfast:'🌅 Breakfast', lunch:'🍛 Lunch', dinner:'🌙 Dinner'};
+        const get = (d,t) => routine.find(r => r.weekday===d && r.meal_type===t) || {items_hint:'',price:0,enabled:0};
+      %>
+      <div class="card" style="margin-bottom:16px;border-left:5px solid #7c3aed;">
+        <div class="card-body" style="font-size:13.5px;line-height:1.8;">
+          প্রতিদিন নতুন দিনের menu AI <strong>নিজে</strong> তৈরি করে Dining এ বসিয়ে দেয় — নিচের সাপ্তাহিক routine অনুযায়ী (আজ ও আগামীকাল, প্রতি ঘণ্টায় চেক হয়)।
+          <%= aiOn ? 'AI চালু আছে: routine ঠিক রেখে খাবারে সামান্য বৈচিত্র্য আনে, যাতে একই menu বারবার না আসে।' : '⚠️ AI key নেই — তাই routine এর লেখা হুবহু menu তে বসবে।' %>
+          <div style="margin-top:10px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;">
+            <label style="display:flex;gap:6px;align-items:center;font-weight:700;cursor:pointer;"><input type="checkbox" id="auto" <%= auto?'checked':'' %>> প্রতিদিন automatic menu চালু</label>
+            <button class="btn btn-primary btn-sm" onclick="save()">💾 Routine Save</button>
+            <button class="btn btn-sm" style="background:#f5f3ff;border:1px solid #ddd6fe;color:#7c3aed;" id="gen-btn" onclick="gen()">⚡ এখনই আজ + কালকের menu তৈরি করুন</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-header"><h3>📅 আজ ও পরবর্তী ২ দিনের menu</h3></div>
+        <div class="card-body">
+          <% if (upcoming.length) { %><table class="table" style="width:100%;font-size:13px;">
+            <thead><tr><th style="text-align:left;">তারিখ</th><th style="text-align:left;">বেলা</th><th style="text-align:left;">Menu</th><th style="text-align:left;">দাম</th><th></th></tr></thead>
+            <tbody><% upcoming.forEach(m => { %><tr><td><%= new Date(m.menu_date).toLocaleDateString('en-GB') %></td><td><%= tl[m.meal_type] %></td><td><%= m.items %></td><td>৳<%= m.price %></td><td><%= m.ai_generated ? '🤖 Auto' : '✍️ Manual' %></td></tr><% }) %></tbody>
+          </table><% } else { %><div style="color:#94a3b8;">এখনো কোনো menu নেই — "এখনই তৈরি করুন" চাপুন।</div><% } %>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3>🗓️ সাপ্তাহিক Routine (এখানে যা লিখবেন সেটাই AI এর ভিত্তি)</h3></div>
+        <div class="card-body" style="overflow-x:auto;">
+          <table class="table" style="width:100%;font-size:13px;min-width:820px;">
+            <thead><tr><th style="text-align:left;">দিন</th><% ['breakfast','lunch','dinner'].forEach(t => { %><th style="text-align:left;"><%= tl[t] %> (খাবার · ৳দাম)</th><% }) %></tr></thead>
+            <tbody>
+              <% days.forEach((dn, d) => { %>
+              <tr><td><strong><%= dn %></strong></td>
+                <% ['breakfast','lunch','dinner'].forEach(t => { const r = get(d,t); %>
+                <td style="min-width:240px;">
+                  <div style="display:flex;gap:4px;align-items:center;">
+                    <input type="checkbox" class="rt-en" data-d="<%= d %>" data-t="<%= t %>" <%= r.enabled?'checked':'' %> title="চালু/বন্ধ">
+                    <input type="text" class="form-control rt-items" data-d="<%= d %>" data-t="<%= t %>" value="<%= r.items_hint %>" style="flex:1;padding:5px 8px;">
+                    <input type="number" class="form-control rt-price" data-d="<%= d %>" data-t="<%= t %>" value="<%= r.price %>" min="0" style="width:70px;padding:5px 6px;">
+                  </div>
+                </td>
+                <% }) %>
+              </tr>
+              <% }) %>
+            </tbody>
+          </table>
+          <div style="font-size:11px;color:#94a3b8;margin-top:8px;">শুরুর routine ও দাম (৳30/৳60/৳60) আমার ধরে নেওয়া উদাহরণ — আপনাদের আসল menu ও দাম দিয়ে বদলে নিন।</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+function collect(){
+  const rows=[];
+  document.querySelectorAll('.rt-items').forEach(el=>{
+    const d=+el.dataset.d,t=el.dataset.t, q=c=>document.querySelector('.'+c+'[data-d="'+d+'"][data-t="'+t+'"]');
+    rows.push({weekday:d,meal_type:t,items_hint:el.value.trim(),price:+q('rt-price').value||0,enabled:q('rt-en').checked});
+  });
+  return rows;
+}
+async function save(){
+  try{
+    const res=await fetch('/ai/meal-routine/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({rows:collect(),auto:document.getElementById('auto').checked})});
+    const d=await res.json(); alert(d.ok?'✅ Routine save হয়েছে':'❌ '+d.message);
+  }catch(e){alert(e.message);}
+}
+async function gen(){
+  const b=document.getElementById('gen-btn'); b.disabled=true; b.textContent='⏳ তৈরি হচ্ছে…';
+  try{
+    await save();
+    const res=await fetch('/ai/meal-routine/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({days:2})});
+    const d=await res.json();
+    if(!d.ok){alert('❌ '+d.message);return;}
+    alert(d.created.length?('✅ '+d.created.length+'টি menu তৈরি হয়েছে'+(d.usedAI?' (AI দিয়ে)':' (routine থেকে)')):'ℹ️ আজ ও কালের সব menu আগেই আছে — নতুন কিছু লাগেনি।');
+    location.reload();
+  }catch(e){alert(e.message);} finally{b.disabled=false;b.textContent='⚡ এখনই আজ + কালকের menu তৈরি করুন';}
+}
+</script>
+</body></html>

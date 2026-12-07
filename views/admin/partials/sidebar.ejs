@@ -1,0 +1,100 @@
+<div class="sidebar">
+  <div class="sidebar-brand">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px;">
+      <img src="/images/pust-logo.png" alt="PUST" style="width:42px;height:42px;border-radius:50%;object-fit:contain;background:#fff;padding:2px;border:2px solid var(--accent);" onerror="this.style.display='none'">
+      <div>
+        <div style="font-size:15px;font-weight:800;color:#fff;line-height:1.1;">July-6 Hall</div>
+        <div style="font-size:10px;opacity:.65;">PUST — Admin Panel</div>
+      </div>
+    </div>
+  </div>
+  <div class="sidebar-user">
+    <div class="user-name">👤 <%= user.name %></div>
+    <span class="user-role">Administrator</span>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">Overview</div>
+    <a href="/admin/dashboard" class="<%= title==='Admin Dashboard'?'active':'' %>"><span class="nav-icon">📊</span> Dashboard</a>
+    <div class="nav-section-label">Hall Management</div>
+    <a href="/admin/students" class="<%= title==='Manage Students'?'active':'' %>"><span class="nav-icon">👥</span> Students</a>
+    <a href="/admin/rooms" class="<%= title==='Room Management'?'active':'' %>"><span class="nav-icon">🏠</span> Rooms</a>
+    <a href="/admin/allocations" class="<%= title==='Seat Allocation'?'active':'' %>"><span class="nav-icon">🔑</span> Seat Allocation</a>
+    <a href="/admin/dues" class="<%= title==='Monthly Dues'?'active':'' %>"><span class="nav-icon">💰</span> Monthly Dues</a>
+    <div class="nav-section-label">Dining</div>
+    <a href="/admin/menus" class="<%= title==='Meal Menus'?'active':'' %>"><span class="nav-icon">🍽️</span> Meal Menus</a>
+    <div class="nav-section-label">Communication</div>
+    <a href="/admin/notices" class="<%= title==='Notice Board'?'active':'' %>"><span class="nav-icon">📢</span> Notices</a>
+    <a href="/admin/complaints" class="<%= title==='Complaints'?'active':'' %>"><span class="nav-icon">📝</span> Complaints</a>
+    <a href="/admin/staff" class="<%= title==='Staff Accounts'?'active':'' %>"><span class="nav-icon">🪪</span> Staff Accounts</a>
+    <a href="/admin/administration" class="<%= title==='Administration'?'active':'' %>"><span class="nav-icon">🧑‍💼</span> Administration</a>
+    <a href="/admin/settings" class="<%= title==='Contact & Location'?'active':'' %>"><span class="nav-icon">📍</span> Contact & Location</a>
+    <div class="nav-section-label">Finance</div>
+    <a href="/admin/payments/hall" class="<%= title==='Hall Payment History'?'active':'' %>"><span class="nav-icon">🏠</span> Hall Payments</a>
+    <a href="/admin/payments/dining" class="<%= title==='Dining Payment History'?'active':'' %>"><span class="nav-icon">🍽️</span> Dining Payments</a>
+    <a href="/admin/reports" class="<%= title==='Reports'?'active':'' %>"><span class="nav-icon">📈</span> Reports</a>
+    <!-- ✨ AI Features -->
+    <div class="nav-section-label" style="color:var(--accent)">✨ AI Features</div>
+    <a href="/ai/chat" class="<%= title==='AI Assistant'?'active':'' %>" style="<%= title==='AI Assistant'?'':'color:rgba(255,255,255,.85)' %>"><span class="nav-icon">🤖</span> AI Chatbot</a>
+    <a href="/ai/notice-generator" class="<%= title==='AI Notice Generator'?'active':'' %>"><span class="nav-icon">📝</span> Notice Generator</a>
+    <a href="/ai/admin-report" class="<%= title==='AI Reports'?'active':'' %>"><span class="nav-icon">📊</span> AI Reports (Dues/Meal)</a>
+    <a href="/ai/room-planner" class="<%= title==='Room Planner'?'active':'' %>"><span class="nav-icon">🧠</span> Room Planner</a>
+    <a href="/ai/meal-routine" class="<%= title==='Meal Routine'?'active':'' %>"><span class="nav-icon">🍽️</span> AI Meal Routine</a>
+    <a href="/ai/analytics" class="<%= title==='Smart Analytics'?'active':'' %>"><span class="nav-icon">📈</span> Smart Analytics</a>
+    <a href="/ai/document-generator" class="<%= title==='Document Generator'?'active':'' %>"><span class="nav-icon">📄</span> Document Generator</a>
+  </nav>
+  <div class="sidebar-footer">
+    <a href="/" style="color:rgba(255,255,255,.6);font-size:12px;display:block;margin-bottom:8px;">🏠 Home Page</a>
+    <a href="/auth/logout">🚪 Logout</a>
+  </div>
+</div>
+
+<!-- Real-time Notification Script (Admin/Manager) -->
+<script src="/socket.io/socket.io.js"></script>
+<script>
+(function(){
+  const socket = io();
+  socket.emit('join_role_room', 'admin');
+
+  // Notification container
+  const container = document.createElement('div');
+  container.id = 'notif-wrap';
+  container.style.cssText = 'position:fixed;top:16px;right:16px;z-index:9999;display:flex;flex-direction:column;gap:8px;max-width:360px';
+  document.body.appendChild(container);
+
+  let unread = 0;
+
+  socket.on('new_complaint', function(data) {
+    unread++;
+    showNotif(data);
+    if(Notification.permission==='granted'){
+      new Notification(`${data.emoji} Complaint — ${data.subject}`,{body:`By ${data.reportedBy} (Room ${data.room})\nNotified: ${data.notifyLabel}`});
+    }
+  });
+
+  const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function showNotif(data){
+    data=Object.assign({},data,{subject:esc(data.subject),location:esc(data.location),reportedBy:esc(data.reportedBy),room:esc(data.room),notifyLabel:esc(data.notifyLabel),category:esc(data.category)});
+    const id='n'+Date.now();
+    const bgMap={high:'#dc2626',medium:'#d97706',low:'#16a34a'};
+    const el=document.createElement('div');
+    el.id=id;
+    el.style.cssText=`background:#fff;border-radius:12px;padding:14px 16px;box-shadow:0 8px 32px rgba(0,0,0,.18);border:1px solid #e2e8f0;border-left:4px solid ${bgMap[data.severity]||'#dc2626'};position:relative;animation:slideIn .3s ease`;
+    el.innerHTML=`
+      <button onclick="document.getElementById('${id}').remove()" style="position:absolute;top:6px;right:8px;background:none;border:none;color:#94a3b8;font-size:14px;cursor:pointer">✕</button>
+      <div style="font-weight:700;font-size:13px;margin-bottom:4px">${data.emoji} New Complaint → ${data.notifyLabel}</div>
+      <div style="font-size:12px;color:#374151;line-height:1.5"><strong>${data.subject}</strong><br>📍 ${data.location} · 👤 ${data.reportedBy} (Room: ${data.room})<br>Category: <strong>${data.category}</strong> · Priority: <span style="color:${bgMap[data.severity]||'#dc2626'};font-weight:700">${data.priorityLabel||data.severity}</span></div>
+      <a href="/admin/complaints" style="display:inline-block;margin-top:8px;font-size:11px;color:#1a4a8a;font-weight:700">View Complaint →</a>
+      <div style="position:absolute;bottom:0;left:0;height:3px;background:${bgMap[data.severity]||'#dc2626'};border-radius:0 0 0 12px;animation:shrink 7s linear forwards"></div>`;
+    container.appendChild(el);
+    setTimeout(()=>{ const e=document.getElementById(id); if(e){e.style.opacity='0';e.style.transition='.3s';setTimeout(()=>e.remove(),300);} },7000);
+  }
+
+  if('Notification' in window && Notification.permission==='default'){
+    setTimeout(()=>Notification.requestPermission(),2000);
+  }
+
+  const style=document.createElement('style');
+  style.textContent='@keyframes slideIn{from{transform:translateX(110%);opacity:0}to{transform:translateX(0);opacity:1}}@keyframes shrink{from{width:100%}to{width:0}}';
+  document.head.appendChild(style);
+})();
+</script>

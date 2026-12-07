@@ -1,0 +1,18 @@
+<%- include('partials/head', {heading: '📢 Notices'}) %>
+<div class="card" style="margin-bottom:16px;"><div class="card-header"><h3>নতুন Notice</h3></div>
+<div class="card-body">
+  <form action="/staff/notices/add" method="POST">
+    <div class="form-group"><label>Title *</label><input name="title" class="form-control" required maxlength="200"></div>
+    <div class="form-group"><label>Notice *</label><textarea name="content" class="form-control" rows="5" required></textarea></div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;">
+      <div class="form-group"><label>তারিখ</label><input type="date" name="publish_date" class="form-control" value="<%= today %>"></div>
+      <div class="form-group"><label>Priority</label><select name="priority" class="form-control"><option value="normal">Normal</option><option value="urgent">Urgent</option></select></div>
+    </div>
+    <div style="font-size:12px;color:#64748b;margin-bottom:10px;">তারিখ ও আপনার নাম/পদবি (<%= user.name %>, <%= T.label %>) নিচে স্বাক্ষর হিসেবে নিজে থেকে বসবে।</div>
+    <button class="btn btn-primary">📢 Post করুন</button>
+  </form>
+</div></div>
+<div class="card"><div class="card-header"><h3>সাম্প্রতিক Notice</h3></div><div class="card-body">
+  <% notices.forEach(n => { %><div style="border-bottom:1px solid #e2e8f0;padding:8px 0;font-size:13px;"><strong><%= n.title %></strong> <% if(n.priority==='urgent'){ %><span class="badge badge-danger">Urgent</span><% } %><br><span style="color:#64748b;font-size:12px;"><%= n.posted_by_name %> · <%= new Date(n.created_at).toLocaleDateString('en-GB') %></span></div><% }) %>
+</div></div>
+<%- include('partials/foot') %>

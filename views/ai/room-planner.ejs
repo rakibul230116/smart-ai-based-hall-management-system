@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title><%= title %> — July-6 Hall</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="layout">
+  <%- include('../admin/partials/sidebar') %>
+  <div class="main-content">
+    <div class="topbar"><h1>🧠 Room Planner</h1><span style="font-size:12px;background:#f5f3ff;color:#7c3aed;padding:4px 12px;border-radius:20px;font-weight:700">✨ AI</span></div>
+    <div class="page-content">
+      <% if (success && success.length) { %><div class="alert alert-success">✓ <%= success %></div><% } %>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-header"><h3>📋 Allocation Policy (suggestion যে নিয়মে হচ্ছে)</h3></div>
+        <div class="card-body" style="font-size:13px;line-height:1.9;">
+          <div><strong>বাধ্যতামূলক:</strong> <%= policy.hard.join(' · ') %></div>
+          <div><strong>অগ্রাধিকার:</strong> <%= policy.order %></div>
+          <div><strong>Score:</strong> <%= policy.notes.join(' · ') %></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-header"><h3>🛏️ কোন room এ seat খালি</h3></div>
+        <div class="card-body" style="overflow-x:auto;">
+          <% const free = rooms.filter(r => r.freeSeats.length); %>
+          <% if (free.length) { %>
+          <table class="table" style="width:100%;font-size:13px;">
+            <thead><tr><th style="text-align:left;">Room</th><th style="text-align:left;">Floor</th><th style="text-align:left;">খালি seat</th><th style="text-align:left;">Gender</th><th style="text-align:left;">বর্তমান roommate (dept · session)</th></tr></thead>
+            <tbody><% free.forEach(r => { %>
+              <tr><td><strong><%= r.room_number %></strong></td><td><%= r.floor %></td><td><%= r.freeSeats.join(', ') %> (<%= r.freeSeats.length %>)</td>
+                <td><%= r.gender==='male'?'👨 Male':r.gender==='female'?'👩 Female':r.gender==='mixed'?'⚠️ Mixed':'— খালি room' %></td>
+                <td><%= r.occupants.length ? r.occupants.map(o => (o.department||'?')+' · '+(o.session||'?')).join(' | ') : '—' %></td></tr>
+            <% }) %></tbody>
+          </table>
+          <% } else { %><div>কোনো seat খালি নেই।</div><% } %>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <h3>🎯 Allocation Suggestion (<%= plan.length %> জন unallocated)</h3>
+          <button class="btn btn-sm" id="ai-btn" style="background:#f5f3ff;border:1px solid #ddd6fe;color:#7c3aed;" onclick="aiReview()">✨ AI দিয়ে review করুন</button>
+        </div>
+        <div class="card-body" style="overflow-x:auto;">
+          <% if (plan.length) { %>
+          <table class="table" style="width:100%;font-size:13px;">
+            <thead><tr><th style="text-align:left;">#</th><th style="text-align:left;">Student</th><th style="text-align:left;">Dept · Session</th><th style="text-align:left;">Suggested</th><th style="text-align:left;">কেন</th><th></th></tr></thead>
+            <tbody>
+            <% plan.forEach((p, i) => { %>
+              <tr style="vertical-align:top;">
+                <td><%= i+1 %></td>
+                <td><strong><%= p.student.name %></strong><br><span style="color:#64748b;font-size:11px;"><%= p.student.student_id||'' %> · <%= p.student.gender==='female'?'👩':'👨' %></span></td>
+                <td><%= p.student.department||'—' %><br><span style="color:#64748b;font-size:11px;"><%= p.student.session||'—' %></span></td>
+                <% if (p.best) { %>
+                <td><strong>Room <%= p.best.room_number %></strong><br><span style="font-size:11px;color:#64748b;">Seat <%= p.best.seat %> · Floor <%= p.best.floor %> · score <%= p.best.score %></span></td>
+                <td style="max-width:320px;"><%= p.best.reasons.join(' · ') %>
+                  <div id="ai-note-<%= p.student.id %>" style="color:#7c3aed;font-size:12px;margin-top:4px;"></div>
+                  <% if (p.alternatives.length) { %><div style="font-size:11px;color:#94a3b8;margin-top:4px;">বিকল্প: <%= p.alternatives.map(a => 'Room '+a.room_number+' (seat '+a.seat+')').join(', ') %></div><% } %>
+                </td>
+                <td>
+                  <form action="/admin/allocations/add" method="POST" onsubmit="return confirm('Room <%= p.best.room_number %>, seat <%= p.best.seat %> এ <%= p.student.name.replace(/'/g,'') %> কে allocate করবেন?')">
+                    <input type="hidden" name="student_id" value="<%= p.student.id %>">
+                    <input type="hidden" name="room_id" value="<%= p.best.room_id %>">
+                    <input type="hidden" name="seat_number" value="<%= p.best.seat %>">
+                    <input type="hidden" name="allocated_date" value="<%= new Date().toISOString().split('T')[0] %>">
+                    <input type="hidden" name="due_amount" value="2000">
+                    <button class="btn btn-primary btn-sm" type="submit">✅ Allocate</button>
+                  </form>
+                </td>
+                <% } else { %><td colspan="3" style="color:#dc2626;">⚠️ উপযুক্ত room নেই (gender/seat সীমাবদ্ধতা)</td><% } %>
+              </tr>
+            <% }) %>
+            </tbody>
+          </table>
+          <div style="font-size:11px;color:#94a3b8;margin-top:10px;">Suggestion গুলো একটার পর একটা হিসাব করা — একই seat দুইজনকে দেওয়া হয়নি। একজনকে allocate করলে page reload করে বাকিদের নতুন suggestion দেখুন। Hall fee ৳2000 default (Seat Allocation পেজ থেকেও পরিবর্তন করা যায়)।</div>
+          <% } else { %><div style="color:#16a34a;font-weight:600;">✅ সব active student এর room allocate করা আছে।</div><% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+async function aiReview(){
+  const b=document.getElementById('ai-btn'); b.disabled=true; b.textContent='⏳ AI review করছে…';
+  try{
+    const res=await fetch('/ai/room-planner/explain',{method:'POST'}); const d=await res.json();
+    if(!d.ok){alert('AI unavailable: '+(d.message||''));return;}
+    Object.entries(d.notes||{}).forEach(([id,t])=>{const el=document.getElementById('ai-note-'+id); if(el) el.textContent='✨ '+t;});
+  }catch(e){alert(e.message);} finally{b.disabled=false;b.textContent='✨ AI দিয়ে review করুন';}
+}
+</script>
+</body></html>
